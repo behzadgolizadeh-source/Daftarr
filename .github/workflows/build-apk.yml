@@ -29,6 +29,75 @@ jobs:
         run: |
           sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
           grep -n "versionCode\|versionName" android/app/build.gradle
+      - name: Add save-to-phone plugin
+        run: |
+          APPID=$(node -p "require('./capacitor.config.json').appId")
+          DIR=android/app/src/main/java/$(echo "$APPID" | tr . /)
+          mkdir -p "$DIR"
+          cat > "$DIR/SaveFilePlugin.java" <<EOF
+          package $APPID;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.util.Base64;
+          import androidx.activity.result.ActivityResult;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.ActivityCallback;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.io.OutputStream;
+
+          @CapacitorPlugin(name = "SaveFile")
+          public class SaveFilePlugin extends Plugin {
+            @PluginMethod
+            public void save(PluginCall call) {
+              Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+              i.addCategory(Intent.CATEGORY_OPENABLE);
+              i.setType(call.getString("mime", "application/octet-stream"));
+              i.putExtra(Intent.EXTRA_TITLE, call.getString("filename", "backup.json"));
+              startActivityForResult(call, i, "onSaved");
+            }
+
+            @ActivityCallback
+            private void onSaved(PluginCall call, ActivityResult result) {
+              if (call == null) return;
+              if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+                call.reject("cancelled");
+                return;
+              }
+              try {
+                Uri uri = result.getData().getData();
+                String data = call.getString("data", "");
+                byte[] bytes = call.getBoolean("base64", false) ? Base64.decode(data, Base64.DEFAULT) : data.getBytes("UTF-8");
+                OutputStream os = getContext().getContentResolver().openOutputStream(uri, "wt");
+                os.write(bytes);
+                os.close();
+                JSObject r = new JSObject();
+                r.put("uri", uri.toString());
+                call.resolve(r);
+              } catch (Exception e) {
+                call.reject("write failed: " + e.getMessage());
+              }
+            }
+          }
+          EOF
+          cat > "$DIR/MainActivity.java" <<EOF
+          package $APPID;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              registerPlugin(SaveFilePlugin.class);
+              super.onCreate(savedInstanceState);
+            }
+          }
+          EOF
       - name: Apply app icon
         run: |
           ICON=$(ls | grep -i '^icon\.png$' | head -n 1)
@@ -46,9 +115,20 @@ jobs:
           mkdir -p ~/.android
           cp debug.keystore ~/.android/debug.keystore
       - name: Build APK
+        id: build
+        continue-on-error: true
         run: |
           cd android
           chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Build APK again without save-to-phone plugin (only if the first build failed)
+        if: steps.build.outcome == 'failure'
+        run: |
+          APPID=$(node -p "require('./capacitor.config.json').appId")
+          DIR=android/app/src/main/java/$(echo "$APPID" | tr . /)
+          rm -f "$DIR/SaveFilePlugin.java"
+          printf 'package %s;\n\nimport com.getcapacitor.BridgeActivity;\n\npublic class MainActivity extends BridgeActivity {}\n' "$APPID" > "$DIR/MainActivity.java"
+          cd android
           ./gradlew assembleDebug
       - name: Rename APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk daftar-hesab.apk
