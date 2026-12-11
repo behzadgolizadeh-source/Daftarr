@@ -313,6 +313,9 @@ const ago=d=>d<=0?'امروز':d===1?'دیروز':d<60?toFa(d)+' روز پیش':
 
 const ic=p=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 const IC={
+  gear:ic('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+  moon:ic('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
+  sun:ic('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
   back:ic('<path d="M5 12h14M13 6l6 6-6 6"/>'),
   x:ic('<path d="M6 6l12 12M18 6L6 18"/>'),
   search:ic('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
@@ -482,7 +485,7 @@ function eventRows(R){
 }
 function vHome(){
   if(!S.customers.length&&!S.products.length){
-    return shell(APP,emptyBox('دفتر حساب شما آماده است','اشخاص، کالاها، فاکتورها و پرداخت‌ها را اینجا ثبت کنید تا تراز مالی و موجودی انبار خودکار ساخته شود.','<button class="btn pri" data-a="newperson">افزودن اولین شخص</button><button class="btn" data-a="newprod">تعریف کالا</button><button class="btn" data-a="demo">مشاهده با داده نمونه</button>'),{tab:'home'});
+    return shell(APP,emptyBox('دفتر حساب شما آماده است','اشخاص، کالاها، فاکتورها و پرداخت‌ها را اینجا ثبت کنید تا تراز مالی و موجودی انبار خودکار ساخته شود.','<button class="btn pri" data-a="newperson">افزودن اولین شخص</button><button class="btn" data-a="newprod">تعریف کالا</button><button class="btn" data-a="demo">مشاهده با داده نمونه</button>'),{tab:'home',act:'<button class="ib" data-a="theme" aria-label="'+(effTheme()==='dark'?'حالت روز':'حالت شب')+'">'+(effTheme()==='dark'?IC.sun:IC.moon)+'</button>'});
   }
   let b='';
   if(S.mem)b+='<div class="note"><span>حافظه مرورگر در دسترس نیست؛ با بستن برنامه اطلاعات پاک می‌شود.</span></div>';
@@ -501,7 +504,7 @@ function vHome(){
   b+='<div class="trio">'+tile('فروش',money(R.sales),'تومان')+tile('دریافتی',money(R.recv),'تومان','ok')+tile('سود',R.profit?money(R.profit):'—','تومان',R.profit<0?'debt':'')+'</div>';
   const ev=eventRows(R);
   b+=ev.length?'<div class="list">'+ev.slice(0,40).map(e=>'<button class="row" data-a="person" data-id="'+esc(e.cid)+'"><span class="main"><span class="name">'+esc(dn(D.by[e.cid].c))+'</span><span class="sub">'+esc(e.label)+' · '+fmtDate(e.date)+'</span></span><span class="amt"><b class="'+e.cls+'">'+money(e.amt)+'</b><small>تومان</small></span></button>').join('')+'</div>':emptyBox('رویدادی نیست','برای '+r[2]+' فاکتور یا پرداختی ثبت نشده است.');
-  return shell(APP,b,{tab:'home'});
+  return shell(APP,b,{tab:'home',act:'<button class="ib" data-a="theme" aria-label="'+(effTheme()==='dark'?'حالت روز':'حالت شب')+'">'+(effTheme()==='dark'?IC.sun:IC.moon)+'</button>'});
 }
 
 /* ---- people ---- */
@@ -639,16 +642,18 @@ function vBalance(){
 /* ---- more ---- */
 function vMore(){
   const row=(a,n,s)=>'<button class="row" data-a="'+a+'"><span class="main"><span class="name">'+n+'</span><span class="sub">'+s+'</span></span></button>';
-  let b=(ST().logo?'<div class="logoHero"><img src="'+esc(ST().logo)+'" alt="کاوارو"><b>'+esc(ST().storeName)+'</b></div>':'')+'<section><div class="sec"><h2>گزارش و تنظیمات</h2></div><div class="list" style="margin-top:8px">'+
-    row('report','گزارش‌ها','فروش، پرداخت‌ها و صورت‌حساب در بازه‌ی زمانی دلخواه')+
-    row('groups','گروه‌های کالایی','تعریف و ویرایش گروه، قرار دادن کالاها در گروه')+row('prices','ویرایش سریع قیمت‌ها','تغییر قیمت‌ها یکجا و افزایش درصدی')+row('settings','تنظیمات','لوگو، حساب بانکی، حالت شب، رمز ورود، سقف بدهی و متن پیامک')+'</div></section>';
-  b+='<section><div class="sec"><h2>خروجی و پشتیبان</h2></div><div class="list" style="margin-top:8px">'+
-    row('exp-all','همه اشخاص با مانده حساب','فایل CSV برای اکسل')+row('exp-bal','فهرست تراز مالی','فایل CSV برای اکسل')+row('exp-stock','موجودی انبار','فایل CSV برای اکسل')+
-    row('exp-json','پشتیبان کامل (اشتراک‌گذاری)','فایل JSON؛ ارسال به تلگرام، ایمیل و…')+row('dl-json','پشتیبان کامل (دانلود در گوشی)','ذخیره فایل در پوشه‌ی Documents گوشی')+row('imp','بازیابی از پشتیبان','انتخاب فایل JSON پشتیبان')+'</div></section>';
+  const box=(h,rows)=>'<section>'+(h?'<div class="sec"><h2>'+h+'</h2></div>':'')+'<div class="list" style="margin-top:8px">'+rows+'</div></section>';
+  let b=(ST().logo?'<div class="logoHero"><img src="'+esc(ST().logo)+'" alt="کاوارو"><b>'+esc(ST().storeName)+'</b></div>':'')+
+    box('گزارش‌ها',row('report','گزارش‌ها','فروش، پرداخت‌ها و صورت‌حساب در بازه‌ی زمانی دلخواه'))+
+    box('گروه‌های کالایی',row('groups','گروه‌های کالایی','تعریف و ویرایش گروه، قرار دادن کالاها در گروه'))+
+    box('قیمت‌ها',row('prices','ویرایش سریع قیمت‌ها','تغییر قیمت‌ها یکجا و افزایش درصدی'))+
+    box('خروجی و پشتیبان',row('exp-all','همه اشخاص با مانده حساب','فایل CSV برای اکسل')+row('exp-bal','فهرست تراز مالی','فایل CSV برای اکسل')+row('exp-stock','موجودی انبار','فایل CSV برای اکسل')+
+      row('exp-json','پشتیبان کامل (اشتراک‌گذاری)','فایل JSON؛ ارسال به تلگرام، ایمیل و…')+row('dl-json','پشتیبان کامل (ذخیره در گوشی)','انتخاب محل ذخیره فایل در گوشی')+row('imp','بازیابی از پشتیبان','انتخاب فایل JSON پشتیبان'));
   b+='<section class="stat"><div class="lbl">اطلاعات ذخیره‌شده</div><b>'+toFa(S.customers.length)+' شخص · '+toFa(S.products.length)+' کالا</b><small>'+toFa(S.invoices.length)+' فاکتور · '+toFa(S.payments.length)+' پرداخت</small></section>';
   b+='<p class="hint">اطلاعات فقط روی همین گوشی ذخیره می‌شود. اگر گوشی گم شود یا اطلاعات برنامه پاک شود، بدون فایل پشتیبان قابل بازیابی نیست؛ هر چند وقت یک بار «پشتیبان کامل» بگیرید و فایل را جای دیگری نگه دارید. فایل پشتیبان شامل شماره کارت و تنظیمات هم هست، آن را فقط برای خودتان نگه دارید.</p>';
   if(S.customers.some(c=>c.demo)||S.products.some(c=>c.demo))b+='<div class="note"><span>داده‌های نمونه در دفتر هستند.</span><button class="lnk" data-a="rmdemo">حذف نمونه‌ها</button></div>';
-  return shell('بیشتر',b,{tab:'more'});
+  b+=box('تنظیمات',row('settings','تنظیمات','لوگو، حساب بانکی، حالت شب، رمز ورود، سقف بدهی و متن پیامک'));
+  return shell('بیشتر',b,{tab:'more',act:'<button class="ib" data-a="settings" aria-label="تنظیمات">'+IC.gear+'</button>'});
 }
 
 /* ---- reports ---- */
@@ -994,7 +999,7 @@ async function drawInvoice(inv){
   T('فاکتور فروش شماره '+toFa(inv.no||''),tx,120,30,400,'#e9d9c8');
   T(weekday(inv.date)+' '+fmtDate(inv.date),Lx,66,28,400,'#e9d9c8','left');
   let y=170+60;
-  T('مشتری: '+(I.x?I.dn(x.c):''),R,y,36,700);
+  T('مشتری: '+(I.x?dn(I.x.c):''),R,y,36,700);
   y+=74;
   /* table head */
   const cName=R,cFee=500,cQty=330,cTot=Lx;
@@ -1139,6 +1144,12 @@ function onData(){
   if(FORMS.indexOf(view.n)>=0||view.n==='prices'){D=derive();return;}
   if(view.n==='people'||view.n==='balance'||view.n==='stock'){partial();return;}
   render();
+}
+function effTheme(){const t=ST().theme;if(t==='dark'||t==='light')return t;try{return window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}catch(e){return 'light';}}
+async function toggleTheme(){
+  const nt=effTheme()==='dark'?'light':'dark';
+  S.settings=Object.assign({},S.settings,{theme:nt});applyTheme();render();
+  try{await db.collection('settings').doc('main').set(Object.assign({},S.settings));}catch(e){toast('ذخیره نشد');}
 }
 function applyTheme(){
   const t=ST().theme,r=document.documentElement;
@@ -1453,7 +1464,10 @@ async function dlJson(){
   try{
     const r=await dl.download(name,backupJson());
     markBackup();toast(r||'ذخیره شد');if(view.n==='home')render();
-  }catch(e){showText(name,backupJson(),e);}
+  }catch(e){
+    if(e&&e.code==='declined'){toast('ذخیره لغو شد');return;}
+    toast('ذخیره مستقیم در گوشی ممکن نشد؛ از دکمه اشتراک‌گذاری استفاده کنید.');showText(name,backupJson(),e);
+  }
 }
 
 /* ================= events ================= */
@@ -1505,6 +1519,7 @@ document.addEventListener('click',e=>{
     case 'editp':go('pay',{id:id});break;
     case 'report':rep=null;go('report',{});break;
     case 'settings':go('settings',{});break;
+    case 'theme':toggleTheme();break;
     case 'groups':go('groups',{});break;
     case 'prices':go('prices',{});break;
     case 'newgroup':go('groupform',{});break;
@@ -1705,6 +1720,11 @@ function hookNativeBack(){
     },
     async download(name,data){
       if(isNative()){
+        const SF=nat('SaveFile');
+        if(SF){
+          try{await SF.save({filename:name,mime:'application/json',data:data});return 'فایل ذخیره شد';}
+          catch(e){const m=String(e&&(e.message||e.errorMessage)||e);if(/cancel/i.test(m))throw{code:'declined'};}
+        }
         const FS=nat('Filesystem');
         if(!FS)throw new Error('افزونه ذخیره فایل در دسترس نیست');
         try{if(FS.requestPermissions)await FS.requestPermissions();}catch(e){}
