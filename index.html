@@ -137,7 +137,17 @@ textarea{min-height:76px;resize:vertical}
 .ctr .top input{flex:1;min-width:0}
 .tth{width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid var(--line);flex:none}
 .tpcv{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:#000}
-.tpwrap{overflow:auto;border-radius:10px;max-height:70vh}
+.tpbox{position:relative}
+.tpcv.pick{cursor:crosshair;outline:3px solid #ff3b30}
+.tpwrap{overflow:auto;border-radius:10px;height:46vh;border:1px solid var(--line);background:#000;overscroll-behavior:contain;touch-action:pan-x pan-y}
+.tpfab{position:absolute;z-index:3}
+.tpadd{top:8px;left:8px;min-height:40px;padding:0 16px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink);font-size:15px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.tpzm{top:8px;right:8px;display:flex;flex-direction:column;gap:6px}
+.tpzm button{width:40px;height:40px;border-radius:12px;border:0;background:rgba(20,20,20,.75);color:#fff;font-size:22px;line-height:1}
+.hg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.wg2{display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:center}
+.hold{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;padding:0 4px}
+details.irow summary{cursor:pointer}
 .tpwrap .tpcv{max-width:none}
 .nudge{display:flex;flex-wrap:wrap;gap:6px}
 input[type=color]{padding:2px;min-height:46px}
@@ -618,6 +628,7 @@ function vProd(){
   if(!p)return shell('کالا پیدا نشد',emptyBox('این کالا وجود ندارد','ممکن است حذف شده باشد.','<button class="btn" data-a="back">بازگشت</button>'),{back:true});
   const s=D.stock[p.id],low=lowStock(p);
   let h='<section class="hero'+(low?' owe':'')+'"><div class="lbl">موجودی انبار</div><div class="big">'+fq(s)+'</div><div class="unit">'+esc(unitOf(p))+(+p.minStock>0?' · حداقل موجودی: '+fq(p.minStock):'')+'</div></section>';
+  h+='<div class="quick q2"><button class="btn pri" data-a="prodsale" data-id="'+esc(p.id)+'">فروش (فاکتور جدید)</button><button class="btn" data-a="prodbuy" data-id="'+esc(p.id)+'">خرید (فاکتور جدید)</button></div>';
   h+='<div class="quick q2"><button class="btn pri" data-a="stockin" data-id="'+esc(p.id)+'">افزایش موجودی</button><button class="btn" data-a="stockout" data-id="'+esc(p.id)+'">کاهش موجودی</button><button class="btn pri" data-a="stockset" data-id="'+esc(p.id)+'">ثبت موجودی واقعی (انبارگردانی)</button><button class="btn" data-a="editprod" data-id="'+esc(p.id)+'">ویرایش کالا</button><button class="btn dng" data-a="delprod" data-id="'+esc(p.id)+'">حذف کالا</button></div>';
   h+='<div class="list kvs">'+
     (p.photo?'<div class="pbig"><img src="'+esc(p.photo)+'" alt=""></div>':'')+kv('نام',esc(p.name))+(p.group&&S.groups.find(g=>g.id===p.group)?kv('گروه',esc(S.groups.find(g=>g.id===p.group).name)):'')+(p.code?kv('کد کالا',esc(toFa(p.code))):'')+(p.brand?kv('برند',esc(p.brand)):'')+(p.roast?kv('رست',esc(p.roast)):'')+(p.madeDate?kv('تاریخ تولید / رست',fmtDate(p.madeDate)):'')+
@@ -809,7 +820,7 @@ function vInv(){
   const cid=ed?ed.customerId:(view.cid||'');
   const items=ed&&ed.items&&ed.items.length?ed.items:(view.items&&view.items.length?view.items:[{}]);
   let b='<form id="invform" autocomplete="off">'+personField(cid,P?'خرید از':'فروش به')+dateField(ed?ed.date:todayIso());
-  b+='<div class="field"><span class="lab">اقلام</span><div class="stack" id="rows">'+items.map(it=>itemRow(it,kind)).join('')+'</div><div class="chips"><span class="chip"><button type="button" class="on" data-a="addrow">+ ردیف جدید</button></span></div><div class="hint">برای هر ردیف می‌توانید کالا را از انبار انتخاب کنید (موجودی خودکار تغییر می‌کند) یا نام کالای جدید را تایپ کنید.</div></div>';
+  b+='<div class="field"><span class="lab">اقلام</span><div class="stack" id="rows">'+items.map(it=>itemRow(it,kind)).join('')+'</div><div class="chips"><span class="chip"><button type="button" class="on" data-a="addmulti">+ انتخاب چند کالا از انبار</button></span><span class="chip"><button type="button" data-a="addrow">+ ردیف جدید</button></span></div><div class="hint">برای هر ردیف می‌توانید کالا را از انبار انتخاب کنید (موجودی خودکار تغییر می‌کند) یا نام کالای جدید را تایپ کنید.</div></div>';
   b+='<div class="tot"><span>جمع اقلام (تومان)</span><b id="sub">۰</b></div>';
   b+='<div class="field"><label for="disc">تخفیف (تومان، اختیاری)</label><input id="disc" class="money" inputmode="numeric" placeholder="۰" value="'+(ed&&+ed.discount?money(ed.discount):'')+'"></div>';
   b+='<div class="tot"><span>جمع فاکتور (تومان)</span><b id="tot">۰</b></div><div class="hint" id="pv" style="white-space:pre-line"></div>';
@@ -911,7 +922,7 @@ function pickProduct(cb,allowFree){
   const fill=()=>{
     const k=nz($('#pq',o).value);
     const L=S.products.filter(p=>!k||nz([p.name,p.code,p.brand].join(' ')).indexOf(k)>=0).sort((a,b)=>a.name.localeCompare(b.name,'fa'));
-    $('#pl',o).innerHTML=L.length?L.map(p=>'<button type="button" class="row" data-pid="'+esc(p.id)+'"><span class="main"><span class="name">'+esc(p.name)+'</span><span class="sub">'+esc([p.code?toFa(p.code):'',p.brand].filter(Boolean).join(' · ')||'—')+'</span></span><span class="amt"><b>'+fq(D.stock[p.id])+' '+esc(unitOf(p))+'</b><small>'+(+p.sellPrice>0?money(p.sellPrice):'')+'</small></span></button>').join(''):'<div class="row"><span class="sub">'+(S.products.length?'کالایی پیدا نشد.':'انبار خالی است؛ از بخش انبار کالا تعریف کنید.')+'</span></div>';
+    $('#pl',o).innerHTML=L.length?L.map(p=>'<button type="button" class="row" data-pid="'+esc(p.id)+'"><span class="main"><span class="name">'+esc(p.name)+'</span><span class="sub">'+esc([p.code?toFa(p.code):'',p.brand,p.note].filter(Boolean).join(' · ')||'—')+'</span></span><span class="amt"><b>'+fq(D.stock[p.id])+' '+esc(unitOf(p))+'</b><small>'+(+p.sellPrice>0?money(p.sellPrice):'')+'</small></span></button>').join(''):'<div class="row"><span class="sub">'+(S.products.length?'کالایی پیدا نشد.':'انبار خالی است؛ از بخش انبار کالا تعریف کنید.')+'</span></div>';
   };
   o.addEventListener('click',e=>{
     if(e.target===o||e.target.closest('[data-x=close]')){o.remove();return;}
@@ -922,6 +933,12 @@ function pickProduct(cb,allowFree){
   $('#pq',o).addEventListener('input',fill);
   fill();
   setTimeout(()=>{try{$('#pq',o).focus();}catch(e){}},60);
+}
+function addInvRow(pid){
+  const rows=$$('#rows .irow');
+  let row=rows.find(r=>!r.dataset.pid&&!$('.t',r).value.trim()&&!$('.p',r).value.trim());
+  if(!row){const d=document.createElement('div');d.innerHTML=itemRow({},view.kind);row=d.firstChild;$('#rows').appendChild(row);}
+  applyProduct(row,pid);
 }
 function applyProduct(row,pid){
   const p=pid?D.pby[pid]:null;
@@ -1504,7 +1521,7 @@ async function dlJson(){
 
 /* ================= blender (ترکیب‌ساز) ================= */
 let BL=null;
-const BL_ATTR_DEF=[{n:'شیرینی',u:'از ۱۰'},{n:'غلظت',u:'از ۱۰'}];
+const BL_ATTR_DEF=[];
 const r1=n=>Math.round((+n||0)*10)/10;
 const nn=v=>{const x=num(String(v==null?'':v));return isNaN(x)?0:x;};
 const perKg=(p,price)=>unitOf(p)==='گرم'?(+price||0)*1000:(+price||0);
@@ -1523,7 +1540,7 @@ function blOpen(id){
 function blRowFrom(p){
   const a={};
   BL.attrs.forEach(d=>{if(p&&p.attrs&&p.attrs[d.n]!=null&&p.attrs[d.n]!=='')a[d.n]=+p.attrs[d.n];});
-  return {pid:p?p.id:'',name:p?p.name:'',g:0,buy:p?perKg(p,p.buyPrice):0,sell:p?perKg(p,p.sellPrice):0,color:p&&p.color||'',attrs:a,lock:false};
+  return {pid:p?p.id:'',name:p?p.name:'',g:0,buy:p?perKg(p,p.buyPrice):0,sell:p?perKg(p,p.sellPrice):0,color:'',attrs:a,lock:false};
 }
 function blCalc(b){
   b=b||BL;
@@ -1541,9 +1558,7 @@ function blCalc(b){
     R.forEach(r=>{if(!(r.g>0))return;const v=r.attrs&&r.attrs[d.n];if(v==null||v===''||isNaN(+v)){miss++;return;}s+=r.g*(+v);w+=r.g;});
     return {d:d,v:w>0?s/w:null,miss:miss};
   });
-  let cw=0,cr=0,cg=0,cb=0;
-  R.forEach(r=>{if(r.g>0&&/^#[0-9a-f]{6}$/i.test(r.color||'')){const h=r.color;cr+=r.g*parseInt(h.substr(1,2),16);cg+=r.g*parseInt(h.substr(3,2),16);cb+=r.g*parseInt(h.substr(5,2),16);cw+=r.g;}});
-  o.color=cw>0?'#'+[cr,cg,cb].map(x=>Math.round(x/cw).toString(16).padStart(2,'0')).join(''):'';
+  o.color='';
   return o;
 }
 const blN=(v,d)=>{const x=Math.round((+v||0)*Math.pow(10,d||1))/Math.pow(10,d||1);return toFa(String(x)).replace('.','٫');};
@@ -1565,14 +1580,13 @@ function blSumHtml(o){
   if(o.missing)h+='<p class="hint bad">قیمت خرید '+toFa(o.missing)+' ماده خالی است؛ قیمت تمام‌شده کمتر از واقعی نشان داده می‌شود.</p>';
   if(Math.abs(diff)>0.05&&o.W>0)h+='<div class="chips"><span class="chip"><button type="button" data-a="blnorm">تنظیم نسبت‌ها روی وزن هدف ('+blN(o.tg,1)+' گرم)</button></span></div>';
   const has=o.attrs.some(a=>a.v!=null);
-  if(o.attrs.length&&(has||o.color)){
+  if(o.attrs.length&&has){
     h+='<section><div class="sec"><h2>مشخصات ترکیب نهایی</h2></div><div class="list blat">';
     o.attrs.forEach(a=>{
       const mx=Math.max(10,...o.attrs.map(x=>x.v||0));
       h+='<div class="at"><div class="atl"><span>'+esc(a.d.n)+(a.d.u?' <small>('+esc(a.d.u)+')</small>':'')+'</span><b>'+(a.v==null?'—':blN(a.v,2))+'</b></div>'+
         '<div class="bar2"><i style="width:'+(a.v==null?0:Math.min(100,a.v/mx*100))+'%"></i></div>'+(a.miss&&a.v!=null?'<small class="hint">'+toFa(a.miss)+' ماده بدون نمره حساب نشد</small>':'')+'</div>';
     });
-    if(o.color)h+='<div class="at"><div class="atl"><span>رنگ ترکیب</span><b dir="ltr">'+o.color+'</b></div><div class="sw" style="background:'+o.color+'"></div></div>';
     h+='</div></section>';
   }
   return h;
@@ -1588,7 +1602,7 @@ function blRowHtml(r,i){
   }
   let h='<div class="irow blr" data-i="'+i+'"><div class="top">'+
     (r.pid?'<b class="bn">'+esc(r.name)+'</b>':'<input data-f="name" placeholder="نام ماده (دستی)" aria-label="نام ماده" value="'+esc(r.name)+'">')+
-    '<label class="chip lk"><input type="checkbox" data-f="lock"'+(r.lock?' checked':'')+'><span>قفل</span></label><button type="button" class="ib" data-a="bldel" data-i="'+i+'" aria-label="حذف ماده">'+IC.x+'</button></div>'+
+    '<button type="button" class="ib" data-a="bldel" data-i="'+i+'" aria-label="حذف ماده">'+IC.x+'</button></div>'+
     '<div class="wg"><button type="button" class="btn sm" data-a="blstep" data-i="'+i+'" data-d="-50" aria-label="۵۰ گرم کمتر">−</button>'+
     '<div class="field"><label>وزن (گرم)</label><input class="ltr" data-f="g" inputmode="decimal" placeholder="۰" value="'+(r.g?r1(r.g):'')+'"></div>'+
     '<div class="field"><label>درصد</label><input class="ltr" data-f="pct" inputmode="decimal" placeholder="۰" value="'+(r.g?r1(r.g/T*100):'')+'"></div>'+
@@ -1596,9 +1610,9 @@ function blRowHtml(r,i){
     '<div class="two2"><div class="field"><label>خرید هر کیلو (تومان)</label><input class="money" data-f="buy" inputmode="numeric" value="'+(r.buy>0?money(r.buy):'')+'"></div>'+
     '<div class="field"><label>فروش هر کیلو (تومان)</label><input class="money" data-f="sell" inputmode="numeric" value="'+(r.sell>0?money(r.sell):'')+'"></div></div>'+
     (note.length?'<div class="hint">'+note.join(' · ')+'</div>':'');
-  if(BL.attrs.length||true){
+  if(BL.attrs.length){
     h+='<div class="atg">'+BL.attrs.map(d=>'<div class="field"><label>'+esc(d.n)+(d.u?' <small>('+esc(d.u)+')</small>':'')+'</label><input class="ltr" data-f="attr" data-k="'+esc(d.n)+'" inputmode="decimal" placeholder="—" value="'+(r.attrs&&r.attrs[d.n]!=null?esc(String(r.attrs[d.n])):'')+'"></div>').join('')+
-      '<div class="field"><label>رنگ</label>'+(r.color?'<div class="clr"><input type="color" data-f="color" value="'+esc(r.color)+'"><button type="button" class="ib" data-a="blcolorx" data-i="'+i+'" aria-label="حذف رنگ">'+IC.x+'</button></div>':'<button type="button" class="btn sm" data-a="blcolor" data-i="'+i+'">+ رنگ</button>')+'</div></div>';
+      '</div>';
   }
   return h+'</div>';
 }
@@ -1612,12 +1626,12 @@ function vBlend(){
     '<div class="field"><label for="bl-name">نام ترکیب</label><input id="bl-name" placeholder="مثلاً ترکیب ویتنام و ریو" value="'+esc(BL.name)+'"></div>'+
     '<div class="two2"><div class="field"><label for="bl-target">وزن کل هدف (گرم)</label><input id="bl-target" class="ltr" inputmode="decimal" value="'+r1(BL.target)+'"></div>'+
     '<div class="field"><label for="bl-fee">کارمزد ترکیب (٪)</label><input id="bl-fee" class="ltr" inputmode="decimal" placeholder="۰" value="'+(BL.fee?r1(BL.fee):'')+'"></div></div>'+
-    '<div class="field"><span class="lab">ویژگی‌ها (نمره‌دهی به هر ماده)</span><div class="chips" id="blattrs">'+blAttrChips()+'</div></div>'+
+    '<div class="field"><span class="lab">ویژگی‌ها (اختیاری؛ اسم و واحدش را خودت می‌نویسی و به هر ماده نمره می‌دهی)</span><div class="chips" id="blattrs">'+blAttrChips()+'</div></div>'+
     '<div class="field"><span class="lab">مواد ترکیب</span><div class="stack" id="blrows">'+BL.rows.map(blRowHtml).join('')+'</div>'+
-    '<div class="chips"><span class="chip"><button type="button" class="on" data-a="bladd">+ افزودن ماده از انبار</button></span></div>'+
-    '<div class="hint">وزن را به گرم یا درصد بزنید؛ هر کدام را عوض کنید، دیگری خودکار تغییر می‌کند. «قفل» برای مهندسی معکوس است: ماده‌ی قفل‌شده ثابت می‌ماند.</div></div>'+
+    '<div class="chips"><span class="chip"><button type="button" class="on" data-a="bladd">+ افزودن مواد از انبار (چندتایی)</button></span><span class="chip"><button type="button" data-a="bladdfree">+ ماده دستی</button></span></div>'+
+    '<div class="hint">وزن را به گرم یا درصد بزنید؛ هر کدام را عوض کنید، دیگری خودکار تغییر می‌کند.</div></div>'+
     '<div id="blsum">'+blSumHtml(blCalc())+'</div>'+
-    '<div class="quick q2"><button type="button" class="btn" data-a="blrev">مهندسی معکوس</button><button type="button" class="btn" data-a="blconv">تبدیل به کالا</button></div>'+
+    '<div><button type="button" class="btn pri" data-a="blconv" style="width:100%">تبدیل به کالا</button></div>'+
     (BL.pid&&D.pby[BL.pid]?'<div><button type="button" class="btn" data-a="blinv">ساخت فاکتور فروش با این کالا</button></div>':'')+
     (ed?'<div><button type="button" class="btn dng" data-a="bldelete">حذف این ترکیب</button></div>':'')+'</form>';
   return shell(ed?'ویرایش ترکیب':'ترکیب جدید',b,{back:true,dock:'<button class="btn pri" data-a="blsave">ذخیره ترکیب</button><button class="btn" data-a="back">انصراف</button>'});
@@ -1649,25 +1663,26 @@ document.addEventListener('input',e=>{
   else if(f==='buy')r.buy=Math.max(0,nn(t.value));
   else if(f==='sell')r.sell=Math.max(0,nn(t.value));
   else if(f==='attr'){const v=t.value.trim();if(v==='')delete r.attrs[t.dataset.k];else r.attrs[t.dataset.k]=nn(v);}
-  else if(f==='lock')r.lock=t.checked;
-  else if(f==='color')r.color=t.value;
   blSum();
 });
 function blAdd(){
-  pickProduct(pid=>{
-    let row;
-    if(!pid){row=blRowFrom(null);}
-    else{
-      const p=D.pby[pid];if(!p)return;
-      if(BL.rows.some(r=>r.pid===pid))return toast('این کالا قبلاً در ترکیب هست.');
-      row=blRowFrom(p);
-      if(!kgUnit(p)){row.buy=0;row.sell=0;toast('واحد این کالا «'+unitOf(p)+'» است، نه کیلو یا گرم؛ قیمت‌ها را دستی وارد کنید.');}
-      else if(!(row.buy>0))toast('قیمت خرید این کالا ثبت نشده؛ دستی وارد کنید.');
-    }
-    BL.rows.push(row);blRowsRender();
-    setTimeout(()=>{const g=$('#blrows .blr:last-child [data-f=g]');if(g)g.focus();},60);
-  },true);
+  pickMulti(ids=>{
+    let nokg=0,miss=0,n=0;
+    ids.forEach(pid=>{
+      const p=D.pby[pid];if(!p||BL.rows.some(r=>r.pid===pid))return;
+      const row=blRowFrom(p);
+      if(!kgUnit(p)){row.buy=0;row.sell=0;nokg++;}else if(!(row.buy>0))miss++;
+      BL.rows.push(row);n++;
+    });
+    if(!n)return;
+    blRowsRender();
+    if(nokg)toast('واحد '+toFa(nokg)+' کالا کیلو یا گرم نیست؛ قیمتشان را دستی وارد کنید.');
+    else if(miss)toast('قیمت خرید '+toFa(miss)+' کالا در انبار ثبت نشده؛ دستی وارد کنید.');
+    else toast(toFa(n)+' ماده اضافه شد؛ وزن‌ها را وارد کنید.');
+    setTimeout(()=>{const g=$$('#blrows .blr [data-f=g]').find(x=>!x.value);if(g)g.focus();},80);
+  },new Set(BL.rows.map(r=>r.pid).filter(Boolean)));
 }
+function blAddFree(){BL.rows.push(blRowFrom(null));blRowsRender();setTimeout(()=>{const g=$('#blrows .blr:last-child [data-f=name]');if(g)g.focus();},60);}
 function blAddAttr(){
   const o=sheet('ویژگی جدید','<div class="stack" style="padding:4px 2px 12px"><div class="field"><label for="at-n">نام ویژگی</label><input id="at-n" placeholder="مثلاً شیرینی، تلخی، غلظت"></div><div class="field"><label for="at-u">واحد اندازه‌گیری (اختیاری)</label><input id="at-u" placeholder="مثلاً از ۱۰" value="از ۱۰"></div><button type="button" class="btn pri" data-x="ok">افزودن</button></div>');
   o.addEventListener('click',e=>{
@@ -1683,107 +1698,6 @@ function blAddAttr(){
   });
   setTimeout(()=>{try{$('#at-n',o).focus();}catch(e){}},60);
 }
-/* ---- reverse engineering ---- */
-function gauss(M,b){
-  const n=b.length,A=M.map((r,i)=>r.concat([b[i]]));
-  for(let c=0;c<n;c++){
-    let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;
-    if(Math.abs(A[p][c])<1e-9)return null;
-    const t=A[c];A[c]=A[p];A[p]=t;
-    for(let r=0;r<n;r++){if(r===c)continue;const f=A[r][c]/A[c][c];for(let k=c;k<=n;k++)A[r][k]-=f*A[c][k];}
-  }
-  return A.map((r,i)=>r[n]/r[i]);
-}
-function solveMix(vals,w0,S0,targets){
-  const n=w0.length,cons=[Array(n).fill(1)].concat(vals),b=[S0].concat(targets),k=cons.length;
-  let act=[];for(let i=0;i<n;i++)act.push(i);
-  for(let it=0;it<n+2;it++){
-    if(act.length<k)return null;
-    const M=[],rhs=[];
-    for(let p=0;p<k;p++){M[p]=[];let s=b[p];act.forEach(i=>{s-=cons[p][i]*w0[i];});rhs[p]=s;for(let q=0;q<k;q++){let t=0;act.forEach(i=>{t+=cons[p][i]*cons[q][i];});M[p][q]=t;}}
-    const lam=gauss(M,rhs);if(!lam)return null;
-    const w=Array(n).fill(0);
-    act.forEach(i=>{let x=w0[i];for(let p=0;p<k;p++)x+=cons[p][i]*lam[p];w[i]=x;});
-    const bad=act.filter(i=>w[i]<-1e-9);
-    if(!bad.length)return w.map(x=>Math.max(0,x));
-    let worst=bad[0];bad.forEach(i=>{if(w[i]<w[worst])worst=i;});
-    act=act.filter(i=>i!==worst);
-  }
-  return null;
-}
-function blMetrics(){
-  const fee=+BL.fee||0;
-  const m=[{k:'sell',l:'قیمت فروش نهایی هر کیلو (تومان)',v:r=>r.sell*(1+fee/100),money:true},{k:'cost',l:'قیمت تمام‌شده هر کیلو (تومان)',v:r=>r.buy,money:true}];
-  BL.attrs.forEach(d=>m.push({k:'a:'+d.n,l:d.n+(d.u?' ('+d.u+')':''),v:r=>(r.attrs&&r.attrs[d.n]!=null&&r.attrs[d.n]!==''?+r.attrs[d.n]:null),name:d.n}));
-  return m;
-}
-let REV=null;
-function blRev(){
-  if(BL.rows.length<2)return toast('برای مهندسی معکوس حداقل دو ماده به ترکیب اضافه کنید.');
-  const M=blMetrics(),opt=(sel)=>M.map(m=>'<option value="'+esc(m.k)+'"'+(m.k===sel?' selected':'')+'>'+esc(m.l)+'</option>').join('');
-  const o=sheet('مهندسی معکوس','<div class="stack" style="padding:4px 2px 12px"><p class="hint">مواد ترکیب (حتی با وزن صفر) به‌عنوان گزینه در نظر گرفته می‌شوند و نسبتشان طوری پیدا می‌شود که به هدف برسی و تا جای ممکن به وضع فعلی نزدیک بماند. مواد «قفل‌شده» ثابت می‌مانند.</p>'+
-    '<div class="field"><label>هدف اول</label><select id="rv-m1">'+opt('sell')+'</select><input id="rv-t1" class="ltr" inputmode="decimal" placeholder="مقدار هدف"></div>'+
-    '<div class="field"><label>هدف دوم (اختیاری)</label><select id="rv-m2"><option value="">—</option>'+opt('')+'</select><input id="rv-t2" class="ltr" inputmode="decimal" placeholder="مقدار هدف"></div>'+
-    '<button type="button" class="btn pri" data-x="go">محاسبه</button><div id="rv-out"></div></div>');
-  REV=null;
-  o.addEventListener('click',e=>{
-    if(e.target===o||e.target.closest('[data-x=close]')){o.remove();return;}
-    if(e.target.closest('[data-x=apply]')&&REV){
-      REV.g.forEach((g,i)=>{BL.rows[i].g=r1(g);});
-      o.remove();blRowsRender();toast('نسبت‌ها روی ترکیب اعمال شد');return;
-    }
-    if(e.target.closest('[data-x=go]'))blRevGo(o,M);
-  });
-  setTimeout(()=>{try{$('#rv-t1',o).focus();}catch(e){}},60);
-}
-function blRevGo(o,M){
-  const out=$('#rv-out',o),T=BL.target>0?BL.target:1000;
-  const sel=[];
-  [['#rv-m1','#rv-t1'],['#rv-m2','#rv-t2']].forEach(p=>{
-    const k=$(p[0],o).value,tv=$(p[1],o).value.trim();
-    if(!k)return;
-    const t=num(tv);
-    if(tv===''||isNaN(t)){sel.push({err:'مقدار هدف را وارد کنید.'});return;}
-    sel.push({m:M.find(m=>m.k===k),t:t});
-  });
-  const fail=m=>{out.innerHTML='<p class="hint bad">'+m+'</p>';REV=null;};
-  if(!sel.length||sel[0].err)return fail('مقدار هدف اول را وارد کنید.');
-  if(sel.some(s=>s.err))return fail('مقدار هدف دوم را وارد کنید یا آن را خالی بگذارید.');
-  if(sel.length===2&&sel[0].m.k===sel[1].m.k)return fail('دو هدف یکسان است.');
-  const R=BL.rows,free=[],lockF=[];
-  R.forEach((r,i)=>{if(r.lock)lockF.push(i);else free.push(i);});
-  const lockSum=lockF.reduce((s,i)=>s+R[i].g/T,0),S0=1-lockSum;
-  if(!free.length)return fail('همهٔ مواد قفل هستند.');
-  if(S0<-1e-9)return fail('جمع مواد قفل‌شده از وزن هدف بیشتر است.');
-  for(const s of sel){
-    const bad=R.filter(r=>s.m.v(r)==null||isNaN(s.m.v(r)));
-    if(bad.length)return fail('برای «'+esc(s.m.name||s.m.l)+'» نمره‌ی ماده‌ی «'+esc(bad[0].name||'بدون نام')+'» خالی است. آن را وارد کنید.');
-  }
-  const fvals=sel.map(s=>free.map(i=>s.m.v(R[i])));
-  const targets=sel.map((s,si)=>s.t-lockF.reduce((a,i)=>a+R[i].g/T*s.m.v(R[i]),0));
-  let tot0=free.reduce((a,i)=>a+R[i].g,0);
-  const w0=free.map(i=>tot0>0?R[i].g/tot0*S0:S0/free.length);
-  const w=S0<=1e-9?null:solveMix(fvals,w0,S0,targets);
-  let ok=!!w;
-  if(ok){sel.forEach((s,si)=>{const v=free.reduce((a,_,j)=>a+w[j]*fvals[si][j],0);if(Math.abs(v-targets[si])>1e-6*Math.max(1,Math.abs(targets[si])))ok=false;});}
-  if(!ok){
-    if(sel.length===1){
-      const vs=fvals[0],lo=lockF.reduce((a,i)=>a+R[i].g/T*sel[0].m.v(R[i]),0);
-      const mn=lo+S0*Math.min(...vs),mx=lo+S0*Math.max(...vs);
-      const f=x=>sel[0].m.money?money(x):blN(x,2);
-      return fail('با این مواد نمی‌شود به '+(sel[0].m.money?money(sel[0].t):blN(sel[0].t,2))+' رسید. بازهٔ ممکن: از '+f(mn)+' تا '+f(mx)+'. ماده‌ی دیگری اضافه کنید یا قفل‌ها را بردارید.');
-    }
-    return fail('با این مواد نمی‌شود هر دو هدف را باهم گرفت. ماده‌ی دیگری با مشخصات متفاوت اضافه کنید یا یکی از هدف‌ها را بردارید.');
-  }
-  const g=R.map(r=>r.g);
-  free.forEach((i,j)=>{g[i]=w[j]*T;});
-  REV={g:g};
-  const rg=g.map(x=>r1(x));
-  const calcM=m=>{const W=rg.reduce((a,x)=>a+x,0);return W>0?R.reduce((a,r,i)=>a+rg[i]*m.v(r),0)/W:0;};
-  out.innerHTML='<div class="list kvs">'+R.map((r,i)=>kv(esc(r.name||'ماده')+(r.lock?' 🔒':''),blN(rg[i],1)+' گرم · '+blN(rg[i]/T*100,1)+'٪')).join('')+'</div>'+
-    '<p class="hint">نتیجه: '+sel.map(s=>esc(s.m.l)+': <b>'+(s.m.money?money(calcM(s.m)):blN(calcM(s.m),2))+'</b>').join(' · ')+'</p>'+
-    '<button type="button" class="btn pri" data-x="apply">اعمال روی ترکیب</button>';
-}
 /* ---- save / convert ---- */
 async function saveBlend(stay){
   BL.name=($('#bl-name')?$('#bl-name').value:BL.name).trim();
@@ -1791,14 +1705,14 @@ async function saveBlend(stay){
   if(!BL.rows.length){toast('حداقل یک ماده به ترکیب اضافه کنید.');return false;}
   if(!BL.rows.some(r=>r.g>0)){toast('وزن مواد را وارد کنید.');return false;}
   const data={name:BL.name,target:BL.target,fee:BL.fee,attrs:BL.attrs,pid:BL.pid||'',updatedAt:Date.now(),
-    rows:BL.rows.map(r=>({pid:r.pid||'',name:r.name,g:r1(r.g),buy:r.buy,sell:r.sell,color:r.color||'',attrs:r.attrs||{},lock:!!r.lock}))};
+    rows:BL.rows.map(r=>({pid:r.pid||'',name:r.name,g:r1(r.g),buy:r.buy,sell:r.sell,attrs:r.attrs||{}}))};
   const ok=await write(async()=>{
     if(BL.id)await db.collection('blends').doc(BL.id).update(data);
     else{data.createdAt=Date.now();const r=await db.collection('blends').add(data);BL.id=r.id;}
     for(const r of BL.rows){
       const p=r.pid?S.products.find(x=>x.id===r.pid):null;if(!p)continue;
-      const na=Object.assign({},p.attrs||{},r.attrs||{}),nc=r.color||p.color||'';
-      if(JSON.stringify(na)!==JSON.stringify(p.attrs||{})||nc!==(p.color||''))await db.collection('products').doc(p.id).update({attrs:na,color:nc});
+      const na=Object.assign({},p.attrs||{},r.attrs||{});
+      if(JSON.stringify(na)!==JSON.stringify(p.attrs||{}))await db.collection('products').doc(p.id).update({attrs:na});
     }
   },stay?'':'ترکیب ذخیره شد');
   if(ok&&!stay)back();
@@ -1824,7 +1738,7 @@ function blConvert(){
     const prod=$('#cv-prod',d).checked;d.remove();
     if(!await saveBlend(true))return;
     const avgA={};o.attrs.forEach(a=>{if(a.v!=null)avgA[a.d.n]=Math.round(a.v*100)/100;});
-    const pd={sellPrice:Math.round(o.finalKg),buyPrice:Math.round(o.costKg),attrs:avgA,color:o.color,blendId:BL.id};
+    const pd={sellPrice:Math.round(o.finalKg),buyPrice:Math.round(o.costKg),attrs:avgA,blendId:BL.id};
     let pid=ex?ex.id:'';
     const ok=await write(async()=>{
       if(ex)await db.collection('products').doc(ex.id).update(pd);
@@ -1848,9 +1762,9 @@ function blInvoice(){
 }
 
 /* ================= price catalog editor (کاتالوگ قیمت) ================= */
-let TP=null,TPSRC=null,TPREADY=false,TPDRAG=null,TPRAF=0;
+let TP=null,TPSRC=null,TPREADY=false,TPRAF=0,HOLD=null;
 const TP_FONTS=[['sans-serif','معمولی'],['sans-serif-condensed','فشرده'],['sans-serif-light','نازک'],['sans-serif-medium','نیمه‌ضخیم'],['serif','سریف'],['monospace','مونو'],['cursive','دست‌نویس']];
-const TP_DEF={color:'#ffffff',font:'sans-serif',bold:true,align:'c',size:0.8};
+const TP_DEF={color:'#ffffff',font:'sans-serif',bold:true,align:'c',size:0.8,fs:0};
 const FONT_LOADED={};
 const needConfirm=()=>view.n==='tpl'?!!(TP&&TP.dirty):CONFIRM_VIEWS.indexOf(view.n)>=0;
 function loadFonts(){
@@ -1864,8 +1778,8 @@ function tplOpen(t){
   TP=t?JSON.parse(JSON.stringify(t)):null;
   if(!TP)return;
   TP.boxes=(TP.boxes||[]).map(b=>Object.assign({},TP_DEF,b));
-  TP.digits=TP.digits||'en';TP.erase=TP.erase||'auto';TP.eraseColor=TP.eraseColor||'#000000';
-  TP.mode=TP.id?'fill':'setup';TP.sel=-1;TP.zoom=1;TP.draw=true;TP.hl=-1;TP.dirty=false;
+  TP.digits=TP.digits||'en';TP.erase=TP.erase||'auto';TP.eraseColor=TP.eraseColor||'#000000';TP.fs=+TP.fs||0;
+  TP.sel=-1;TP.zoom=1;TP.hl=-1;TP.dirty=false;TP.outline=true;
   TPREADY=false;TPSRC=null;
   const im=new Image();
   im.onload=()=>{
@@ -1884,6 +1798,8 @@ function tplEdge(b){
   b._bg=n?'rgb('+Math.round(r/n)+','+Math.round(g/n)+','+Math.round(bl/n)+')':'#000';return b._bg;
 }
 const tplDigits=s=>TP.digits==='fa'?toFa(toEn(s)):TP.digits==='en'?toEn(s).replace(/٫/g,'.').replace(/٬/g,','):s;
+const tplFsOf=b=>b.fs>0?b.fs:(TP.fs>0?TP.fs:0);
+const tplAutoPx=b=>Math.max(6,b.h*TP.h*(b.size||.8));
 function tplRender(cv,preview){
   const t=TP;cv.width=t.w;cv.height=t.h;const c=cv.getContext('2d');
   c.drawImage(TPSRC,0,0);
@@ -1891,9 +1807,9 @@ function tplRender(cv,preview){
     const x=b.x*t.w,y=b.y*t.h,w=b.w*t.w,h=b.h*t.h;
     if(t.erase!=='none'){c.fillStyle=t.erase==='color'?t.eraseColor:tplEdge(b);c.fillRect(x,y,w,h);}
     const s=tplDigits(b.text||'');if(!s)return;
-    let px=Math.max(6,h*(b.size||.8));const fam=fontCss(b.font),wt=b.bold?'700':'400';
+    const fx=tplFsOf(b);let px=fx||tplAutoPx(b);const fam=fontCss(b.font),wt=b.bold?'700':'400';
     c.font=wt+' '+px+'px '+fam;let m=c.measureText(s);
-    if(m.width>w*.96){px*=w*.96/m.width;c.font=wt+' '+px+'px '+fam;m=c.measureText(s);}
+    if(!fx&&m.width>w*.96){px*=w*.96/m.width;c.font=wt+' '+px+'px '+fam;m=c.measureText(s);}
     c.fillStyle=b.color||'#fff';c.textBaseline='alphabetic';c.textAlign=b.align==='l'?'left':b.align==='r'?'right':'center';
     c.direction=/[\u0600-\u06FF]/.test(s)?'rtl':'ltr';
     const tx=b.align==='l'?x+w*.02:b.align==='r'?x+w*.98:x+w/2;
@@ -1901,17 +1817,12 @@ function tplRender(cv,preview){
     const ty=(asc!=null&&dsc!=null)?y+h/2+(asc-dsc)/2:y+h/2+px*.35;
     c.fillText(s,tx,ty);
   });
-  if(!preview)return;
+  if(!preview||!t.outline)return;
   const lw=Math.max(2,t.w/300);c.direction='ltr';
   t.boxes.forEach((b,i)=>{
-    const on=(t.mode==='setup'&&i===t.sel)||(t.mode==='fill'&&i===t.hl);
-    if(t.mode==='fill'&&!on)return;
-    const x=b.x*t.w,y=b.y*t.h,w=b.w*t.w,h=b.h*t.h;
-    c.lineWidth=on?lw*1.6:lw;c.strokeStyle=on?'#ff3b30':'#2f9bff';c.strokeRect(x,y,w,h);
-    if(t.mode==='setup'){
-      c.fillStyle=on?'#ff3b30':'#2f9bff';const fs=Math.max(12,lw*7);c.font='700 '+fs+'px sans-serif';c.textAlign='left';c.textBaseline='top';c.fillText(String(i+1),x+2,y+2);
-      if(on){const hs=lw*7;c.fillRect(x+w-hs,y+h-hs,hs,hs);}
-    }
+    const on=i===t.sel,x=b.x*t.w,y=b.y*t.h,w=b.w*t.w,h=b.h*t.h;
+    c.lineWidth=on?lw*1.8:lw;c.strokeStyle=on?'#ff3b30':'#2f9bff';c.strokeRect(x,y,w,h);
+    c.fillStyle=on?'#ff3b30':'#2f9bff';const fs=Math.max(12,lw*7);c.font='700 '+fs+'px sans-serif';c.textAlign='left';c.textBaseline='bottom';c.fillText(String(i+1),x+2,y-1);
   });
 }
 function tplDraw(){
@@ -1931,96 +1842,137 @@ function tplFontsHtml(){
 function tplFontOpts(sel){
   return TP_FONTS.map(f=>'<option value="'+f[0]+'"'+(sel===f[0]?' selected':'')+'>'+f[1]+'</option>').join('')+(S.fonts||[]).map(f=>'<option value="f:'+esc(f.id)+'"'+(sel==='f:'+f.id?' selected':'')+'>'+esc(f.name)+'</option>').join('');
 }
+const tplHb=(l,a)=>'<button type="button" class="btn sm hold" data-hold="'+a+'">'+l+'</button>';
+function tplAutoMed(){const a=TP.boxes.map(tplAutoPx).sort((x,y)=>x-y);return a.length?Math.round(a[Math.floor(a.length/2)]):20;}
 function tplPanel(){
   const b=TP.boxes[TP.sel];
-  if(!b)return '<p class="hint">روی عکس بکشید تا کادر جدید روی یک قیمت بسازید، یا روی کادر موجود بزنید تا انتخاب شود. گوشهٔ پایین-راستِ کادر انتخاب‌شده را بکشید تا اندازه عوض شود.</p>';
-  const nb=(l,a)=>'<button type="button" class="btn sm" data-a="tpnudge" data-v="'+a+'">'+l+'</button>';
+  if(!b)return '<div class="irow"><p class="hint">روی یک کادر در تصویر بزنید تا مشخصاتش اینجا بیاید، یا با «+ کادر» یک کادر تازه بسازید. با دو انگشت زوم کنید یا از دکمه‌های ＋ و − استفاده کنید.</p></div>';
+  const hb=tplHb;const fx=tplFsOf(b);
   return '<div class="irow"><b>کادر '+toFa(TP.sel+1)+'</b>'+
-    '<div class="nudge">'+nb('←','-1,0,0,0')+nb('→','1,0,0,0')+nb('↑','0,-1,0,0')+nb('↓','0,1,0,0')+nb('عرض +','0,0,1,0')+nb('عرض −','0,0,-1,0')+nb('ارتفاع +','0,0,0,1')+nb('ارتفاع −','0,0,0,-1')+'</div>'+
+    '<div class="field"><label>قیمت داخل این کادر</label><input class="tpt ltr" data-bi="'+TP.sel+'" value="'+esc(b.text||'')+'" placeholder="قیمت جدید"></div>'+
+    '<div class="lab">جابه‌جایی (نگه دارید تا تند شود)</div><div class="hg">'+hb('←','m:-1,0,0,0')+hb('→','m:1,0,0,0')+hb('↑','m:0,-1,0,0')+hb('↓','m:0,1,0,0')+'</div>'+
+    '<div class="lab">اندازهٔ کادر</div><div class="hg">'+hb('عرض +','m:0,0,1,0')+hb('عرض −','m:0,0,-1,0')+hb('ارتفاع +','m:0,0,0,1')+hb('ارتفاع −','m:0,0,0,-1')+'</div>'+
+    '<div class="lab">اندازهٔ فونت (پیکسل)</div><div class="wg2">'+hb('−','f:-1')+'<input id="tb-fs" class="ltr" inputmode="decimal" placeholder="'+Math.round(tplAutoPx(b))+' (خودکار)" value="'+(fx?r1(fx):'')+'">'+hb('+','f:1')+'</div>'+
     '<div class="two2"><div class="field"><label>رنگ عدد</label><input type="color" id="tb-color" value="'+esc(b.color)+'"></div><div class="field"><label>فونت</label><select id="tb-font">'+tplFontOpts(b.font)+'</select></div></div>'+
-    '<div class="field"><label>اندازهٔ عدد نسبت به ارتفاع کادر</label><input type="range" id="tb-size" min="0.3" max="1" step="0.05" value="'+(b.size||.8)+'"></div>'+
-    '<div class="chips">'+['l:چپ','c:وسط','r:راست'].map(a=>chip('tpalign',a.charAt(0),a.slice(2),b.align===a.charAt(0))).join('')+chip('tpbold','1','ضخیم',b.bold)+'</div>'+
+    '<div class="chips"><span class="chip"><button type="button" data-a="tppick" data-v="box">🎯 برداشتن رنگ از روی تصویر</button></span></div>'+
+    '<div class="chips">'+[['l','چپ'],['c','وسط'],['r','راست']].map(a=>chip('tpalign',a[0],a[1],b.align===a[0])).join('')+chip('tpbold','1','ضخیم',b.bold)+'</div>'+
     '<div class="two2"><button type="button" class="btn sm" data-a="tpdup">کپی کادر</button><button type="button" class="btn sm dng" data-a="tpbdel">حذف کادر</button></div></div>';
 }
 function vTpl(){
   if(!TP)return shell('کاتالوگ قیمت',emptyBox('الگو باز نیست','از فهرست یک عکس انتخاب کنید.','<button class="btn" data-a="back">بازگشت</button>'),{back:true});
-  const setup=TP.mode==='setup';
-  let b='<div class="chips">'+chip('tpmode','fill','ویرایش قیمت‌ها',!setup)+chip('tpmode','setup','تنظیم کادرها',setup)+'</div>';
-  if(!setup){
-    const f=TP.boxes[0]||TP_DEF;
-    b+=(TP.boxes.length?'<div class="stack" id="tpfill">'+TP.boxes.map((x,i)=>'<div class="field"><label>کادر '+toFa(i+1)+'</label><input class="tpt ltr" data-bi="'+i+'" value="'+esc(x.text||'')+'" placeholder="قیمت جدید"></div>').join('')+'</div>':
-      '<p class="hint bad">هنوز کادری تعریف نشده. به «تنظیم کادرها» بروید.</p>')+
-      '<div class="irow"><b>رنگ و فونت (همهٔ کادرها)</b><div class="two2"><div class="field"><label>رنگ عدد</label><input type="color" id="tq-color" value="'+esc(f.color)+'"></div><div class="field"><label>فونت</label><select id="tq-font">'+tplFontOpts(f.font)+'</select></div></div><div class="chips">'+chip('tpbold','all','ضخیم',f.bold)+'<span class="chip"><button type="button" class="on" data-a="tpapplyall">اعمال روی همهٔ کادرها</button></span></div></div>';
-    b+='<canvas id="tpcv" class="tpcv"></canvas><div class="quick q2"><button type="button" class="btn pri" data-a="tpexport">ساخت عکس و ارسال</button><button type="button" class="btn" data-a="tpsave">ذخیره قیمت‌ها</button></div>';
-  }else{
-    b+='<div class="field"><label for="tp-name">نام</label><input id="tp-name" placeholder="مثلاً لیست قیمت سیروپ" value="'+esc(TP.name||'')+'"></div>'+
-      '<div class="chips">'+chip('tpdraw','1','✏️ کادرکشی',TP.draw)+chip('tpdraw','0','✋ اسکرول',!TP.draw)+[1,2,3].map(z=>chip('tpzoom',z,toFa(z)+'×',TP.zoom===z)).join('')+'<span class="chip"><button type="button" class="on" data-a="tpaddbox">+ کادر</button></span></div>'+
-      '<div class="tpwrap"><canvas id="tpcv" class="tpcv" style="width:'+TP.zoom*100+'%;touch-action:'+(TP.draw?'none':'auto')+'"></canvas></div><div id="tppanel">'+tplPanel()+'</div>'+
-      '<div class="two2"><div class="field"><label for="tp-erase">قیمت‌های قبلیِ روی عکس</label><select id="tp-erase"><option value="auto"'+(TP.erase==='auto'?' selected':'')+'>پاک شود (رنگ اطراف)</option><option value="color"'+(TP.erase==='color'?' selected':'')+'>پاک شود (رنگ ثابت)</option><option value="none"'+(TP.erase==='none'?' selected':'')+'>نیازی نیست (کادرها خالی‌اند)</option></select></div>'+
-      '<div class="field"><label for="tp-digits">ارقام</label><select id="tp-digits"><option value="en"'+(TP.digits==='en'?' selected':'')+'>انگلیسی (2.800)</option><option value="fa"'+(TP.digits==='fa'?' selected':'')+'>فارسی (۲٫۸۰۰)</option><option value="keep"'+(TP.digits==='keep'?' selected':'')+'>همان‌طور که تایپ می‌کنم</option></select></div></div>'+
-      '<div class="field" id="tp-ec"'+(TP.erase==='color'?'':' hidden')+'><label>رنگ پاک‌کردن</label><input type="color" id="tp-ecolor" value="'+esc(TP.eraseColor)+'"></div>'+
-      '<section><div class="sec"><h2>فونت‌های من</h2></div>'+tplFontsHtml()+'</section>'+
-      (TP.id?'<div><button type="button" class="btn dng" data-a="tpdelete">حذف این عکس</button></div>':'');
-  }
+  const f=TP.boxes[0]||TP_DEF;
+  let b='<div class="field"><label for="tp-name">نام</label><input id="tp-name" placeholder="مثلاً لیست قیمت سیروپ" value="'+esc(TP.name||'')+'"></div>'+
+    '<div class="tpbox"><div class="tpwrap" id="tpwrap" dir="ltr"><canvas id="tpcv" class="tpcv" style="width:'+TP.zoom*100+'%"></canvas></div>'+
+    '<button type="button" class="tpfab tpadd" data-a="tpaddbox">+ کادر</button>'+
+    '<div class="tpfab tpzm"><button type="button" data-a="tpz" data-v="in" aria-label="زوم بیشتر">＋</button><button type="button" data-a="tpz" data-v="out" aria-label="زوم کمتر">−</button><button type="button" data-a="tpoutline" aria-label="نمایش کادرها">▭</button></div></div>'+
+    '<div id="tppanel">'+tplPanel()+'</div>';
+  b+=TP.boxes.length?'<section><div class="sec"><h2>قیمت‌ها</h2></div><div class="stack" id="tpfill" style="margin-top:8px">'+TP.boxes.map((x,i)=>'<div class="field"><label>کادر '+toFa(i+1)+'</label><input class="tpt ltr" data-bi="'+i+'" value="'+esc(x.text||'')+'" placeholder="قیمت جدید"></div>').join('')+'</div></section>':'';
+  b+='<div class="irow"><b>رنگ، فونت و اندازه برای همهٔ کادرها</b><div class="two2"><div class="field"><label>رنگ عدد</label><input type="color" id="tq-color" value="'+esc(f.color)+'"></div><div class="field"><label>فونت</label><select id="tq-font">'+tplFontOpts(f.font)+'</select></div></div>'+
+    '<div class="chips"><span class="chip"><button type="button" data-a="tppick" data-v="all">🎯 برداشتن رنگ از روی تصویر (برای همه)</button></span></div>'+
+    '<div class="lab">اندازهٔ فونت همهٔ اعداد (پیکسل)</div><div class="wg2">'+tplHb('−','g:-1')+'<input id="tp-fs" class="ltr" inputmode="decimal" placeholder="'+tplAutoMed()+' (خودکار)" value="'+(TP.fs?r1(TP.fs):'')+'">'+tplHb('+','g:1')+'</div><div class="hint">با عدد یا با − و + (نگه‌دارید تا تند شود) همهٔ اعداد یک‌اندازه می‌شوند. خالی یعنی خودکار.</div>'+
+    '<div class="chips">'+chip('tpbold','all','ضخیم',f.bold)+'<span class="chip"><button type="button" class="on" data-a="tpapplyall">اعمال روی همهٔ کادرها</button></span></div></div>';
+  b+='<div class="quick q2"><button type="button" class="btn pri" data-a="tpexport">ساخت عکس و ارسال</button><button type="button" class="btn" data-a="tpsave">ذخیره قیمت‌ها</button></div>'+
+    '<details class="irow"><summary><b>تنظیمات عکس، فونت‌ها و حذف</b></summary><div class="stack" style="margin-top:10px">'+
+    '<div class="two2"><div class="field"><label for="tp-erase">قیمت‌های قبلیِ روی عکس</label><select id="tp-erase"><option value="auto"'+(TP.erase==='auto'?' selected':'')+'>پاک شود (رنگ اطراف)</option><option value="color"'+(TP.erase==='color'?' selected':'')+'>پاک شود (رنگ ثابت)</option><option value="none"'+(TP.erase==='none'?' selected':'')+'>نیازی نیست (کادرها خالی‌اند)</option></select></div>'+
+    '<div class="field"><label for="tp-digits">ارقام</label><select id="tp-digits"><option value="en"'+(TP.digits==='en'?' selected':'')+'>انگلیسی (2.800)</option><option value="fa"'+(TP.digits==='fa'?' selected':'')+'>فارسی (۲٫۸۰۰)</option><option value="keep"'+(TP.digits==='keep'?' selected':'')+'>همان‌طور که تایپ می‌کنم</option></select></div></div>'+
+    '<div class="field" id="tp-ec"'+(TP.erase==='color'?'':' hidden')+'><label>رنگ پاک‌کردن</label><input type="color" id="tp-ecolor" value="'+esc(TP.eraseColor)+'"></div>'+
+    '<div class="sec"><h2>فونت‌های من</h2></div>'+tplFontsHtml()+(TP.id?'<div><button type="button" class="btn dng" data-a="tpdelete">حذف این عکس</button></div>':'')+'</div></details>';
   return shell(TP.name||'عکس جدید',b,{back:true,dock:'<button class="btn pri" data-a="tpsave2">ذخیره</button><button class="btn" data-a="back">انصراف</button>'});
+}
+function tplSetZoom(z,cx,cy){
+  const wrap=$('#tpwrap'),cv=$('#tpcv');if(!wrap||!cv)return;
+  z=Math.max(1,Math.min(6,z));
+  if(cx==null){cx=wrap.clientWidth/2;cy=wrap.clientHeight/2;}
+  const ow=cv.clientWidth,oh=cv.clientHeight;if(!ow||!oh){TP.zoom=z;return;}
+  const fx=(wrap.scrollLeft+cx)/ow,fy=(wrap.scrollTop+cy)/oh;
+  TP.zoom=z;cv.style.width=(z*100)+'%';
+  wrap.scrollLeft=fx*cv.clientWidth-cx;wrap.scrollTop=fy*cv.clientHeight-cy;
 }
 function tplMount(){
   const cv=$('#tpcv');if(!cv)return;
   if(TPREADY)tplRender(cv,true);
-  if(TP.mode==='setup')cv.addEventListener('pointerdown',tplDown);
-}
-function tplPt(e){const cv=$('#tpcv'),r=cv.getBoundingClientRect();return {x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)),r:r};}
-function tplDown(e){
-  if(!TP.draw||!TPREADY)return;
-  const cv=e.currentTarget,p=tplPt(e),hs=22/p.r.width,hy=22/p.r.height;
-  let mode='new';
-  const sb=TP.boxes[TP.sel];
-  if(sb&&p.x>=sb.x+sb.w-hs&&p.x<=sb.x+sb.w+hs&&p.y>=sb.y+sb.h-hy&&p.y<=sb.y+sb.h+hy)mode='resize';
-  else{
-    let hit=-1;for(let i=TP.boxes.length-1;i>=0;i--){const b=TP.boxes[i];if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){hit=i;break;}}
-    if(hit>=0){TP.sel=hit;mode='move';}
-  }
-  e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(x){}
-  TPDRAG={mode:mode,x0:p.x,y0:p.y,ox:0,oy:0,box:mode==='new'?null:TP.boxes[TP.sel]};
-  if(TPDRAG.box){TPDRAG.bx=TPDRAG.box.x;TPDRAG.by=TPDRAG.box.y;TPDRAG.bw=TPDRAG.box.w;TPDRAG.bh=TPDRAG.box.h;}
-  cv.onpointermove=tplMove;cv.onpointerup=cv.onpointercancel=tplUp;
-  tplPanelRefresh();tplDraw();
-}
-function tplMove(e){
-  if(!TPDRAG)return;const p=tplPt(e),d=TPDRAG,b=d.box;
-  if(d.mode==='move'){b.x=Math.max(0,Math.min(1-b.w,d.bx+p.x-d.x0));b.y=Math.max(0,Math.min(1-b.h,d.by+p.y-d.y0));b._bg=null;tplDirty();}
-  else if(d.mode==='resize'){b.w=Math.max(.01,Math.min(1-b.x,d.bw+p.x-d.x0));b.h=Math.max(.005,Math.min(1-b.y,d.bh+p.y-d.y0));b._bg=null;tplDirty();}
-  else{d.cx=p.x;d.cy=p.y;
-    const cv=$('#tpcv');if(cv&&TPREADY){tplRender(cv,true);const c=cv.getContext('2d');c.strokeStyle='#ff3b30';c.lineWidth=Math.max(2,TP.w/300);c.setLineDash([8,6]);c.strokeRect(Math.min(d.x0,p.x)*TP.w,Math.min(d.y0,p.y)*TP.h,Math.abs(p.x-d.x0)*TP.w,Math.abs(p.y-d.y0)*TP.h);c.setLineDash([]);}
-    return;}
-  tplDraw();
-}
-function tplUp(e){
-  const d=TPDRAG;TPDRAG=null;if(!d)return;
-  const cv=e.currentTarget;cv.onpointermove=cv.onpointerup=cv.onpointercancel=null;
-  if(d.mode==='new'&&d.cx!=null){
-    const x=Math.min(d.x0,d.cx),y=Math.min(d.y0,d.cy),w=Math.abs(d.cx-d.x0),h=Math.abs(d.cy-d.y0);
-    if(w>.01&&h>.004){
-      const last=TP.boxes[TP.boxes.length-1]||TP_DEF;
-      TP.boxes.push({x:x,y:y,w:w,h:h,text:'',color:last.color,font:last.font,bold:last.bold,align:last.align,size:last.size});
-      TP.sel=TP.boxes.length-1;tplDirty();
+  cv.addEventListener('click',tplTap);
+  const wrap=$('#tpwrap');let d0=0,z0=1;
+  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  wrap.addEventListener('touchstart',e=>{if(e.touches.length===2){d0=dist(e.touches);z0=TP.zoom;}},{passive:true});
+  wrap.addEventListener('touchmove',e=>{
+    if(e.touches.length===2&&d0>0){
+      e.preventDefault();const r=wrap.getBoundingClientRect(),t=e.touches;
+      tplSetZoom(z0*dist(t)/d0,(t[0].clientX+t[1].clientX)/2-r.left,(t[0].clientY+t[1].clientY)/2-r.top);
     }
+  },{passive:false});
+  wrap.addEventListener('touchend',e=>{if(e.touches.length<2)d0=0;},{passive:true});
+}
+function tplSample(x,y){
+  const c=TPSRC.getContext('2d'),px=Math.max(1,Math.min(TP.w-2,Math.round(x*TP.w))),py=Math.max(1,Math.min(TP.h-2,Math.round(y*TP.h)));
+  const d=c.getImageData(px-1,py-1,3,3).data;let r=0,g=0,b=0;
+  for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];}
+  return '#'+[r,g,b].map(v=>Math.round(v/9).toString(16).padStart(2,'0')).join('');
+}
+function tplTap(e){
+  if(!TPREADY)return;
+  const cv=e.currentTarget,r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  if(TP.pick){
+    const col=tplSample(x,y),mode=TP.pick;TP.pick=null;cv.classList.remove('pick');
+    if(mode==='all'){TP.boxes.forEach(b=>{b.color=col;});const q=$('#tq-color');if(q)q.value=col;}
+    else{const b=TP.boxes[TP.sel];if(b)b.color=col;}
+    tplPanelRefresh();tplDirty();tplDraw();toast('رنگ برداشته شد: '+col);return;
   }
-  tplPanelRefresh();tplDraw();
+  let hit=-1;
+  for(let i=TP.boxes.length-1;i>=0;i--){const b=TP.boxes[i];if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){hit=i;break;}}
+  if(hit<0)return;
+  TP.sel=hit;tplPanelRefresh();tplDraw();
 }
 function tplPanelRefresh(){const p=$('#tppanel');if(p)p.innerHTML=tplPanel();}
 function tplAddBox(){
+  const wrap=$('#tpwrap'),cv=$('#tpcv');
+  let cx=.5,cy=.5;
+  if(wrap&&cv&&cv.clientWidth){cx=(wrap.scrollLeft+wrap.clientWidth/2)/cv.clientWidth;cy=(wrap.scrollTop+wrap.clientHeight/2)/cv.clientHeight;}
   const last=TP.boxes[TP.boxes.length-1]||TP_DEF;
-  TP.boxes.push({x:.35,y:.45,w:.3,h:.04,text:'',color:last.color,font:last.font,bold:last.bold,align:last.align,size:last.size});
-  TP.sel=TP.boxes.length-1;tplDirty();tplPanelRefresh();tplDraw();
+  const w=last.w||0.18,h=last.h||0.035;
+  TP.boxes.push({x:Math.max(0,Math.min(1-w,cx-w/2)),y:Math.max(0,Math.min(1-h,cy-h/2)),w:w,h:h,text:'',color:last.color,font:last.font,bold:last.bold,align:last.align,size:last.size,fs:last.fs||0});
+  TP.sel=TP.boxes.length-1;tplDirty();tplFillRefresh();tplPanelRefresh();tplDraw();
 }
+function tplFillRefresh(){
+  let sec=$('#tpfill');
+  if(!sec){render();return;}
+  sec.innerHTML=TP.boxes.map((x,i)=>'<div class="field"><label>کادر '+toFa(i+1)+'</label><input class="tpt ltr" data-bi="'+i+'" value="'+esc(x.text||'')+'" placeholder="قیمت جدید"></div>').join('');
+}
+function tplNudge(v,mult){
+  const b=TP.boxes[TP.sel];if(!TPREADY||(!b&&v.charAt(0)!=='g'))return;
+  const W=TP.w,H=TP.h;
+  if(v.charAt(0)==='m'){
+    const d=v.slice(2).split(',').map(Number);
+    b.x=Math.max(0,Math.min(1-b.w,b.x+d[0]*mult/W));b.y=Math.max(0,Math.min(1-b.h,b.y+d[1]*mult/H));
+    b.w=Math.max(.005,Math.min(1-b.x,b.w+d[2]*mult/W));b.h=Math.max(.003,Math.min(1-b.y,b.h+d[3]*mult/H));b._bg=null;
+  }else if(v.charAt(0)==='g'){
+    const cur=TP.fs>0?TP.fs:tplAutoMed();TP.fs=Math.max(4,r1(cur+(+v.slice(2))*Math.max(1,mult/2)));
+    TP.boxes.forEach(x=>{x.fs=0;});
+    const gi=$('#tp-fs');if(gi)gi.value=r1(TP.fs);const fi=$('#tb-fs');if(fi)fi.value=r1(TP.fs);
+  }else{
+    const cur=tplFsOf(b)||tplAutoPx(b);b.fs=Math.max(4,r1(cur+(+v.slice(2))*Math.max(1,mult/2)));
+    const fi=$('#tb-fs');if(fi)fi.value=r1(b.fs);
+  }
+  tplDirty();tplDraw();
+}
+function holdStop(){if(HOLD){clearTimeout(HOLD.t);HOLD=null;}}
+document.addEventListener('pointerdown',e=>{
+  const bt=e.target.closest&&e.target.closest('[data-hold]');if(!bt||!TP||view.n!=='tpl')return;
+  e.preventDefault();holdStop();
+  const v=bt.dataset.hold;let n=0;
+  HOLD={t:0};const h=HOLD;
+  const tick=()=>{if(HOLD!==h)return;tplNudge(v,n<6?1:n<16?3:n<32?8:20);n++;h.t=setTimeout(tick,n===1?380:n<12?100:50);};
+  tick();
+});
+['pointerup','pointercancel','pointerleave','blur'].forEach(ev=>document.addEventListener(ev,holdStop,true));
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-hold]'))e.preventDefault();});
 async function saveTpl(stay){
   if(!TP)return false;
   const nm=($('#tp-name')?$('#tp-name').value:TP.name||'').trim()||TP.name;
-  if(!nm){toast('برای ذخیره، در «تنظیم کادرها» یک نام بنویسید.');if(TP.mode!=='setup'){TP.mode='setup';render();}return false;}
+  if(!nm){toast('برای ذخیره، بالای صفحه یک نام برای عکس بنویسید.');return false;}
   TP.name=nm;
-  const data={name:nm,img:TP.img,th:TP.th||'',w:TP.w,h:TP.h,digits:TP.digits,erase:TP.erase,eraseColor:TP.eraseColor,updatedAt:Date.now(),
-    boxes:TP.boxes.map(b=>({x:b.x,y:b.y,w:b.w,h:b.h,text:b.text||'',color:b.color,font:b.font,bold:!!b.bold,align:b.align,size:b.size}))};
+  const data={name:nm,img:TP.img,th:TP.th||'',w:TP.w,h:TP.h,digits:TP.digits,erase:TP.erase,eraseColor:TP.eraseColor,fs:TP.fs||0,updatedAt:Date.now(),
+    boxes:TP.boxes.map(b=>({x:b.x,y:b.y,w:b.w,h:b.h,text:b.text||'',color:b.color,font:b.font,bold:!!b.bold,align:b.align,size:b.size,fs:b.fs||0}))};
   const ok=await write(async()=>{
     if(TP.id)await db.collection('tpls').doc(TP.id).update(data);
     else{data.createdAt=Date.now();const r=await db.collection('tpls').add(data);TP.id=r.id;}
@@ -2049,7 +2001,7 @@ function tplFontAdd(){
       try{const ff=new FontFace('kftest',"url("+fr.result+")");await ff.load();}catch(e){return toast('این فایل فونت معتبر نیست.');}
       const nm=file.name.replace(/\.[^.]+$/,'');
       const ok=await write(async()=>{await db.collection('fonts').add({name:nm,data:fr.result,createdAt:Date.now()});},'فونت اضافه شد');
-      if(ok&&(view.n==='tpls'||view.n==='tpl')){setTimeout(()=>{if(view.n==='tpls')render();},150);}
+      if(ok&&(view.n==='tpls'||view.n==='tpl')){setTimeout(()=>{if(view.n==='tpls')render();else{const s=$('#tpwrap');const sl=s?[s.scrollLeft,s.scrollTop]:[0,0];render();const w=$('#tpwrap');if(w){w.scrollLeft=sl[0];w.scrollTop=sl[1];}}},150);}
     };
     fr.readAsDataURL(file);
   });
@@ -2062,12 +2014,18 @@ document.addEventListener('input',e=>{
   if(t.id==='tp-erase'){TP.erase=t.value;const ec=$('#tp-ec');if(ec)ec.hidden=t.value!=='color';tplDirty();tplDraw();return;}
   if(t.id==='tp-ecolor'){TP.eraseColor=t.value;tplDirty();tplDraw();return;}
   if(t.id==='tp-digits'){TP.digits=t.value;tplDirty();tplDraw();return;}
-  if(t.classList&&t.classList.contains('tpt')){const b=TP.boxes[+t.dataset.bi];if(b){b.text=t.value;TP.hl=+t.dataset.bi;tplDirty();tplDraw();}return;}
+  if(t.id==='tp-fs'){TP.fs=Math.max(0,nn(t.value));TP.boxes.forEach(b=>{b.fs=0;});tplDirty();tplDraw();return;}
+  if(t.classList&&t.classList.contains('tpt')){
+    const i=+t.dataset.bi,b=TP.boxes[i];
+    if(b){b.text=t.value;$$('.tpt[data-bi="'+i+'"]').forEach(x=>{if(x!==t)x.value=t.value;});tplDirty();tplDraw();}return;}
   if(t.id==='tb-color'&&sb){sb.color=t.value;tplDirty();tplDraw();return;}
   if(t.id==='tb-font'&&sb){sb.font=t.value;tplDirty();tplDraw();return;}
-  if(t.id==='tb-size'&&sb){sb.size=+t.value;tplDirty();tplDraw();return;}
+  if(t.id==='tb-fs'&&sb){sb.fs=Math.max(0,nn(t.value));tplDirty();tplDraw();return;}
 });
-document.addEventListener('focusin',e=>{const t=e.target;if(TP&&view.n==='tpl'&&t.classList&&t.classList.contains('tpt')){TP.hl=+t.dataset.bi;tplDraw();}});
+document.addEventListener('focusin',e=>{
+  const t=e.target;
+  if(TP&&view.n==='tpl'&&t.classList&&t.classList.contains('tpt')){const i=+t.dataset.bi;if(i!==TP.sel){TP.sel=i;tplDraw();}}
+});
 
 /* ================= catalog maker (کاتالوگ‌ساز) ================= */
 let CT=null;
@@ -2114,22 +2072,25 @@ function vCat(){
   return shell(ed?'ویرایش کاتالوگ':'کاتالوگ جدید',b,{back:true,dock:'<button class="btn pri" data-a="ctsave">ذخیره کاتالوگ</button><button class="btn" data-a="back">انصراف</button>'});
 }
 function ctRows(){const e=$('#ctrows');if(e)e.innerHTML=CT.items.map(ctRowHtml).join('');}
-function pickMulti(cb){
-  const have=new Set(CT.items.map(i=>i.pid).filter(Boolean)),sel=new Set();
-  const o=sheet('انتخاب کالاها','<label class="search"><span class="lab" hidden>جستجو</span>'+IC.search+'<input id="pq" type="search" placeholder="جستجوی نام یا کد" autocomplete="off"></label>'+
+function pickMulti(cb,have,allowFree){
+  have=have||new Set();const sel=new Set();
+  const o=sheet('انتخاب کالاها (چندتایی)','<label class="search"><span class="lab" hidden>جستجو</span>'+IC.search+'<input id="pq" type="search" placeholder="جستجوی نام یا کد" autocomplete="off"></label>'+
     (S.groups.length?'<select id="pg" style="margin:8px 0"><option value="">همهٔ گروه‌ها</option>'+S.groups.map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join('')+'</select>':'')+
+    (allowFree?'<button type="button" class="btn sm" data-free="1" style="margin-bottom:8px">کالای جدید (متن آزاد)</button>':'')+
     '<div class="plist" id="pl"></div><div class="acts" style="padding:8px 0"><button type="button" class="btn pri" data-x="ok" id="pok">افزودن</button></div>');
+  const lab=()=>{$('#pok',o).textContent='افزودن'+(sel.size?' ('+toFa(sel.size)+' کالا)':'');};
   const fill=()=>{
     const k=nz($('#pq',o).value),g=$('#pg',o)?$('#pg',o).value:'';
     const L=S.products.filter(p=>(!g||p.group===g)&&(!k||nz([p.name,p.code,p.brand].join(' ')).indexOf(k)>=0)).sort((a,b)=>a.name.localeCompare(b.name,'fa'));
-    $('#pl',o).innerHTML=L.length?L.map(p=>'<label class="row"><input type="checkbox" data-pid="'+esc(p.id)+'"'+(have.has(p.id)?' checked disabled':(sel.has(p.id)?' checked':''))+'><span class="main"><span class="name">'+esc(p.name)+'</span><span class="sub">'+(have.has(p.id)?'در کاتالوگ هست':(+p.sellPrice>0?money(p.sellPrice)+' تومان':'بدون قیمت'))+'</span></span></label>').join(''):'<p class="hint">کالایی پیدا نشد.</p>';
-    $('#pok',o).textContent='افزودن'+(sel.size?' ('+toFa(sel.size)+')':'');
+    $('#pl',o).innerHTML=L.length?L.map(p=>'<label class="row"><input type="checkbox" data-pid="'+esc(p.id)+'"'+(have.has(p.id)?' checked disabled':(sel.has(p.id)?' checked':''))+'><span class="main"><span class="name">'+esc(p.name)+'</span><span class="sub">'+esc(have.has(p.id)?'قبلاً اضافه شده':([p.code?toFa(p.code):'',p.brand,p.note].filter(Boolean).join(' · ')||'—'))+'</span></span><span class="amt"><small>'+(+p.sellPrice>0?money(p.sellPrice):'')+'</small></span></label>').join(''):'<p class="hint">کالایی پیدا نشد.</p>';
+    lab();
   };
   o.addEventListener('click',e=>{
     if(e.target===o||e.target.closest('[data-x=close]')){o.remove();return;}
-    if(e.target.closest('#pok')){o.remove();cb([...sel]);}
+    if(e.target.closest('[data-free]')){o.remove();cb([],true);return;}
+    if(e.target.closest('#pok')){if(!sel.size){toast('حداقل یک کالا را تیک بزنید.');return;}o.remove();cb([...sel]);}
   });
-  o.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.pid){if(t.checked)sel.add(t.dataset.pid);else sel.delete(t.dataset.pid);$('#pok',o).textContent='افزودن'+(sel.size?' ('+toFa(sel.size)+')':'');}});
+  o.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.pid){if(t.checked)sel.add(t.dataset.pid);else sel.delete(t.dataset.pid);lab();}});
   $('#pq',o).addEventListener('input',fill);if($('#pg',o))$('#pg',o).addEventListener('change',fill);
   fill();
 }
@@ -2275,7 +2236,7 @@ document.addEventListener('click',e=>{
   const a=el.dataset.a,id=el.dataset.id,v=el.dataset.v;
   switch(a){
     case 'tab':tab(v);break;
-    case 'back':if(el.closest('header')&&needConfirm2())confirmLeave();else back();break;
+    case 'back':if(needConfirm2()&&(el.closest('header')||view.n==='tpl'||view.n==='cat'))confirmLeave();else back();break;
     case 'person':go('detail',{id:id});break;
     case 'prod':go('prod',{id:id});break;
     case 'newperson':go('person',{});break;
@@ -2295,7 +2256,7 @@ document.addEventListener('click',e=>{
     case 'cats':go('cats',{});break;
     case 'newcat':ctOpen(null);go('cat',{});break;
     case 'editcat':{const c=S.catalogs.find(x=>x.id===id);if(c){ctOpen(c);go('cat',{id:id});}break;}
-    case 'ctadd':pickMulti(ids=>{ids.forEach(pid=>CT.items.push({pid:pid}));if(ids.length){CT.dirty=true;ctRows();}});break;
+    case 'ctadd':pickMulti(ids=>{ids.forEach(pid=>CT.items.push({pid:pid}));if(ids.length){CT.dirty=true;ctRows();}},new Set(CT.items.map(i=>i.pid).filter(Boolean)));break;
     case 'ctaddfree':CT.items.push({pid:'',name:'',spec:'',per:'',price:'',unit:'',photo:''});CT.dirty=true;ctRows();break;
     case 'ctdel':CT.items.splice(+el.dataset.i,1);CT.dirty=true;ctRows();break;
     case 'ctup':{const i=+el.dataset.i;if(i>0){const t=CT.items[i];CT.items[i]=CT.items[i-1];CT.items[i-1]=t;CT.dirty=true;ctRows();}break;}
@@ -2311,16 +2272,15 @@ document.addEventListener('click',e=>{
         tplOpen({id:'',name:'',img:url,th:c.toDataURL('image/jpeg',0.7),boxes:[]});TP.dirty=true;go('tpl',{});
       };im.src=url;},0.92);break;
     case 'edittpl':{const t=S.tpls.find(x=>x.id===id);if(t){tplOpen(t);go('tpl',{id:id});}break;}
-    case 'tpmode':TP.mode=v;TP.sel=-1;render();break;
-    case 'tpdraw':TP.draw=v==='1';render();break;
-    case 'tpzoom':TP.zoom=+v;render();break;
     case 'tpaddbox':tplAddBox();break;
-    case 'tpnudge':{const b=TP.boxes[TP.sel];if(b){const d=v.split(',').map(Number),sx=.002,sy=.001;b.x=Math.max(0,Math.min(1-b.w,b.x+d[0]*sx));b.y=Math.max(0,Math.min(1-b.h,b.y+d[1]*sy));b.w=Math.max(.01,Math.min(1-b.x,b.w+d[2]*sx));b.h=Math.max(.005,Math.min(1-b.y,b.h+d[3]*sy));b._bg=null;tplDirty();tplDraw();}break;}
+    case 'tppick':{if(v==='box'&&!TP.boxes[TP.sel]){toast('اول یک کادر را انتخاب کنید.');break;}TP.pick=v;const cv=$('#tpcv');if(cv)cv.classList.add('pick');const w=$('#tpwrap');if(w)w.scrollIntoView({block:'center',behavior:'smooth'});toast('روی رنگ دلخواه در تصویر بزنید');break;}
+    case 'tpz':{const w=$('#tpwrap');if(w)tplSetZoom(TP.zoom*(v==='in'?1.3:1/1.3));break;}
+    case 'tpoutline':TP.outline=!TP.outline;tplDraw();break;
     case 'tpalign':{const b=TP.boxes[TP.sel];if(b){b.align=v;tplDirty();tplPanelRefresh();tplDraw();}break;}
     case 'tpbold':{if(v==='all'){const nb=!(TP.boxes[0]&&TP.boxes[0].bold);TP.boxes.forEach(b=>{b.bold=nb;});el.classList.toggle('on',nb);}else{const b=TP.boxes[TP.sel];if(b){b.bold=!b.bold;tplPanelRefresh();}}tplDirty();tplDraw();break;}
-    case 'tpdup':{const b=TP.boxes[TP.sel];if(b){const n=Object.assign({},b,{_bg:null,y:Math.min(1-b.h,b.y+b.h*1.3),text:''});TP.boxes.push(n);TP.sel=TP.boxes.length-1;tplDirty();tplPanelRefresh();tplDraw();}break;}
-    case 'tpbdel':{if(TP.boxes[TP.sel]){TP.boxes.splice(TP.sel,1);TP.sel=-1;tplDirty();tplPanelRefresh();tplDraw();}break;}
-    case 'tpapplyall':{const c=$('#tq-color').value,f=$('#tq-font').value;TP.boxes.forEach(b=>{b.color=c;b.font=f;});tplDirty();tplDraw();toast('اعمال شد');break;}
+    case 'tpdup':{const b=TP.boxes[TP.sel];if(b){const n=Object.assign({},b,{_bg:null,y:Math.min(1-b.h,b.y+b.h*1.3),text:''});TP.boxes.push(n);TP.sel=TP.boxes.length-1;tplDirty();tplFillRefresh();tplPanelRefresh();tplDraw();}break;}
+    case 'tpbdel':{if(TP.boxes[TP.sel]){TP.boxes.splice(TP.sel,1);TP.sel=-1;tplDirty();tplFillRefresh();tplPanelRefresh();tplDraw();}break;}
+    case 'tpapplyall':{const c=$('#tq-color').value,f=$('#tq-font').value;TP.boxes.forEach(b=>{b.color=c;b.font=f;});tplDirty();tplPanelRefresh();tplDraw();toast('اعمال شد');break;}
     case 'tpexport':tplExport();break;
     case 'tpsave':saveTpl(true).then(ok=>{if(ok)toast('ذخیره شد');});break;
     case 'tpsave2':saveTpl();break;
@@ -2330,14 +2290,12 @@ document.addEventListener('click',e=>{
     case 'newblend':blOpen('');go('blend',{});break;
     case 'editblend':blOpen(id);go('blend',{id:id});break;
     case 'bladd':blAdd();break;
+    case 'bladdfree':blAddFree();break;
     case 'bladdattr':blAddAttr();break;
     case 'blrmattr':{const d=BL.attrs[+el.dataset.i];if(d)ask('ویژگی «'+d.n+'» از این ترکیب حذف شود؟','حذف',()=>{BL.attrs.splice(+el.dataset.i,1);blRowsRender();});break;}
     case 'bldel':BL.rows.splice(+el.dataset.i,1);blRowsRender();break;
     case 'blstep':{const r=BL.rows[+el.dataset.i];if(r){r.g=Math.max(0,r1(r.g+(+el.dataset.d)));const row=el.closest('.blr');$('[data-f=g]',row).value=r.g?r1(r.g):'';$('[data-f=pct]',row).value=r.g?r1(r.g/BL.target*100):'';blSum();}break;}
     case 'blnorm':{const W=BL.rows.reduce((a,r)=>a+r.g,0);if(W>0){BL.rows.forEach(r=>{r.g=r1(r.g/W*BL.target);});blRowsRender();}break;}
-    case 'blcolor':{BL.rows[+el.dataset.i].color='#6f4e37';blRowsRender();break;}
-    case 'blcolorx':{BL.rows[+el.dataset.i].color='';blRowsRender();break;}
-    case 'blrev':blRev();break;
     case 'blconv':blConvert();break;
     case 'blinv':blInvoice();break;
     case 'blsave':saveBlend();break;
@@ -2360,7 +2318,10 @@ document.addEventListener('click',e=>{
     case 'pick':pickPerson(cid=>setPerson(cid));break;
     case 'settlechip':{$('#f-settle').value=v;break;}
     case 'unitchip':{const u=$('#p-unit');u.value=v;break;}
-    case 'pickrow':{const row=el.closest('.irow');pickProduct(pid=>applyProduct(row,pid),true);break;}
+    case 'pickrow':{const row=el.closest('.irow');pickMulti((ids,free)=>{if(free){applyProduct(row,'');return;}applyProduct(row,ids[0]);ids.slice(1).forEach(pid=>addInvRow(pid));},null,true);break;}
+    case 'addmulti':pickMulti(ids=>{ids.forEach(pid=>addInvRow(pid));},null,false);break;
+    case 'prodsale':{const q=D.pby[id];if(q)go('inv',{kind:'sale',cid:'',items:[{pid:q.id,t:q.name,p:q.sellPrice,u:unitOf(q)}]});break;}
+    case 'prodbuy':{const q=D.pby[id];if(q)go('inv',{kind:'purchase',cid:'',items:[{pid:q.id,t:q.name,p:q.buyPrice,u:unitOf(q)}]});break;}
     case 'dt':{const iso=isoAdd(todayIso(),-(+v));const f=$('#f-date');f.value=fmtNum(iso);f.dispatchEvent(new Event('input',{bubbles:true}));break;}
     case 'addrow':{const r=document.createElement('div');r.innerHTML=itemRow({},view.kind);const n=r.firstChild;$('#rows').appendChild(n);calcInv();break;}
     case 'delrow':{const rows=$$('.irow');const r=el.closest('.irow');if(rows.length>1)r.remove();else{applyProduct(r,'');$$('input',r).forEach(i=>{i.value='';});$('.q',r).value='۱';$('.u',r).value='کیلو';}calcInv();break;}
